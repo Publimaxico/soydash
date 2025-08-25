@@ -1,0 +1,291 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Dashboard Interactivo</title>
+<style>
+  body {
+    font-family: 'Arial', sans-serif;
+    padding: 20px;
+    background: white;
+    color: #222;
+  }
+  .container {
+    max-width: 900px;
+    margin: 0 auto;
+  }
+  .header-btn {
+    display: inline-block;
+    background-color: #60bfa6;
+    color: #222;
+    font-weight: bold;
+    padding: 12px 30px;
+    border-radius: 10px;
+    font-size: 18px;
+    margin-bottom: 30px;
+  }
+  .stats-header {
+    display: flex;
+    gap: 60px;
+    margin-bottom: 40px;
+    font-weight: 900;
+    font-size: 18px;
+    text-transform: uppercase;
+  }
+  .stat {
+    text-align: center;
+  }
+  .stat .number {
+    font-size: 48px;
+  }
+  .responses {
+    background-color: #ffe15d;
+    border-radius: 20px;
+    width: 180px;
+    height: 180px;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    font-weight: 600;
+    font-size: 70px;
+    margin-right: 40px;
+    color: #222;
+  }
+  .responses small {
+    padding-left: 20%;
+    font-weight: 400;
+    font-size: 18px;
+    margin-top: 8px;
+  }
+  .messages-container {
+    background-color: #eee;
+    border-radius: 15px;
+    padding: 20px 30px;
+    display: flex;
+    align-items: center;
+  }
+  .msg-info {
+    width: 50%;
+    font-weight: 600;
+    font-size: 18px;
+    line-height: 1.5;
+  }
+  .msg-info p {
+    margin-bottom: 22px;
+  }
+  .legend {
+    list-style: none;
+    padding: 0;
+    font-weight: 500;
+    font-size: 14px;
+  }
+  .legend li {
+    margin-bottom: 9px;
+    display: flex;
+    align-items: center;
+  }
+  .legend span.color-box {
+    display: inline-block;
+    width: 18px;
+    height: 18px;
+    margin-right: 8px;
+    border-radius: 4px;
+  }
+  .color-gold { background: #b58632; }
+  .color-yellow { background: #fcee80; }
+  .color-green { background: #2f644f; }
+  .color-lightgreen { background: #a6c9bb; }
+
+  /* Canvas container */
+  #pieChart {
+    width: 50%;
+    max-width: 350px;
+  }
+
+  /* Responsive */
+  @media(max-width: 720px) {
+    .stats-header {
+      flex-direction: column;
+      gap: 20px;
+    }
+    .messages-container {
+      flex-direction: column;
+    }
+    .responses, #pieChart, .msg-info {
+      width: 100%;
+      margin-right: 0;
+      margin-bottom: 20px;
+    }
+    #pieChart {
+      max-width: 100%;
+      height: 250px;
+    }
+  }
+</style>
+</head>
+<body>
+  <div class="container">
+    <div class="header-btn">Últimos 30 días</div>
+    <div class="stats-header">
+      <div class="stat">
+        <div>Solicitudes de conexión enviadas</div>
+        <div class="number">319</div>
+      </div>
+      <div class="stat">
+        <div>Solicitudes aceptadas:</div>
+        <div class="number">87</div>
+      </div>
+      <div class="stat">
+        <div>Mensajes enviados:</div>
+        <div class="number">119</div>
+      </div>
+    </div>
+
+    <div style="display:flex; align-items:center;">
+      <div class="responses">
+        25
+        <small>Respuestas recibidas</small>
+      </div>
+
+      <div class="messages-container">
+        <div class="msg-info">
+          <p><strong>Total de mensajes:</strong> 25. <br/> Los porcentajes de cada mensaje son:</p>
+          <ul class="legend">
+            <li><span class="color-box color-gold"></span> 'Gracias, más adelante'</li>
+            <li><span class="color-box color-yellow"></span> 'No gracias'</li>
+            <li><span class="color-box color-green"></span> 'Gracias, voy a checar la página'</li>
+            <li><span class="color-box color-lightgreen"></span> 'No abrió'</li>
+          </ul>
+        </div>
+
+        <canvas id="pieChart" aria-label="Gráfico de pastel de respuestas" role="img"></canvas>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // Datos para el gráfico de pastel
+    const data = {
+      labels: [
+        "Gracias, más adelante",
+        "No gracias",
+        "Gracias, voy a checar la página",
+        "No abrió"
+      ],
+      values: [27.74, 65.22, 4.35, 8.7],
+      colors: ['#b58632', '#fcee80', '#2f644f', '#a6c9bb']
+    };
+
+    const canvas = document.getElementById('pieChart');
+    const ctx = canvas.getContext('2d');
+
+    // Ajustar tamaño del canvas
+    function resizeCanvas() {
+      canvas.width = canvas.clientWidth * window.devicePixelRatio;
+      canvas.height = canvas.clientHeight * window.devicePixelRatio;
+      ctx.scale(window.devicePixelRatio, window.devicePixelRatio);
+    }
+    resizeCanvas();
+    window.addEventListener('resize', () => {
+      // reset scale and resize
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
+      resizeCanvas();
+      drawPie();
+    });
+
+    // Dibujar gráfico de pastel
+    function drawPie(highlightIndex = null) {
+      const width = canvas.clientWidth;
+      const height = canvas.clientHeight;
+      const centerX = width / 2;
+      const centerY = height / 2;
+      const radius = Math.min(centerX, centerY) * 0.9;
+
+      ctx.clearRect(0, 0, width, height);
+
+      let startAngle = 0;
+      for (let i=0; i < data.values.length; i++) {
+        const sliceAngle = (data.values[i] / 100) * 2 * Math.PI;
+        ctx.beginPath();
+        ctx.moveTo(centerX, centerY);
+        const isHighlighted = (highlightIndex === i);
+        ctx.fillStyle = data.colors[i];
+        // Si está destacado, agrandar ligeramente el radio y separar un poco
+        if (isHighlighted) {
+          const midAngle = startAngle + sliceAngle/2;
+          const offsetX = Math.cos(midAngle) * 10;
+          const offsetY = Math.sin(midAngle) * 10;
+          ctx.moveTo(centerX + offsetX, centerY + offsetY);
+          ctx.arc(centerX + offsetX, centerY + offsetY, radius * 1.1, startAngle, startAngle + sliceAngle);
+          ctx.lineTo(centerX + offsetX, centerY + offsetY);
+        } else {
+          ctx.arc(centerX, centerY, radius, startAngle, startAngle + sliceAngle);
+          ctx.lineTo(centerX, centerY);
+        }
+        ctx.fill();
+
+        // Texto porcentaje
+        const midAngle = startAngle + sliceAngle / 2;
+        const textX = centerX + Math.cos(midAngle) * radius * 0.6 + (isHighlighted ? Math.cos(midAngle) * 10 : 0);
+        const textY = centerY + Math.sin(midAngle) * radius * 0.6 + (isHighlighted ? Math.sin(midAngle) * 10 : 0);
+        ctx.fillStyle = '#000';
+        ctx.font = 'bold 15px Arial';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(data.values[i].toFixed(2) + '%', textX, textY);
+
+        startAngle += sliceAngle;
+      }
+    }
+
+    // Detectar segmento hovered - para interactividad
+    canvas.addEventListener('mousemove', (evt) => {
+      const rect = canvas.getBoundingClientRect();
+      const x = (evt.clientX - rect.left);
+      const y = (evt.clientY - rect.top);
+      const centerX = canvas.clientWidth / 2;
+      const centerY = canvas.clientHeight / 2;
+      const dx = x - centerX;
+      const dy = y - centerY;
+      const distance = Math.sqrt(dx*dx + dy*dy);
+
+      if (distance > Math.min(centerX, centerY) * 0.9) {
+        drawPie(null);
+        canvas.style.cursor = 'default';
+        return;
+      }
+
+      let angle = Math.atan2(dy, dx);
+      if (angle < 0) angle += 2 * Math.PI;
+
+      let startAngle = 0;
+      let hoveredIndex = null;
+      for(let i=0; i < data.values.length; i++) {
+        const sliceAngle = (data.values[i]/100) * 2 * Math.PI;
+        if (angle >= startAngle && angle < startAngle + sliceAngle) {
+          hoveredIndex = i;
+          break;
+        }
+        startAngle += sliceAngle;
+      }
+      if (hoveredIndex !== null) {
+        drawPie(hoveredIndex);
+        canvas.style.cursor = 'pointer';
+      } else {
+        drawPie(null);
+        canvas.style.cursor = 'default';
+      }
+    });
+
+    canvas.addEventListener('mouseleave', () => {
+      drawPie(null);
+      canvas.style.cursor = 'default';
+    });
+
+    // Dibuja el gráfico inicialmente
+    drawPie();
+  </script>
+</body>
+</html>
